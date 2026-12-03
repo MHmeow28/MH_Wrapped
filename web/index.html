@@ -24,6 +24,9 @@ input{background:#fff;color:#160F2A}
 button{background:#FF5CA8;color:#160F2A;font-weight:600;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid #FFE066;outline-offset:2px}
 a{color:#B9A4FF}
+.logo{width:84px;height:84px;margin-bottom:auto}
+.av{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid var(--fg)}
+.mute{position:absolute;top:28px;right:14px;z-index:3;width:auto;padding:6px 12px;font-size:14px;background:color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg)}
 .err{color:#FFE066;min-height:1.4em}
 </style></head><body>
 <main id="stage"></main>
@@ -34,30 +37,71 @@ const hr=h=>`${h%12||12}${h<12?'am':'pm'}`;
 const persona=h=>h<5?'Night owl':h<9?'Early bird':h<18?'Daytime regular':'Evening chatter';
 const DEMO={server:'Meow Hikers',year:2026,name:'Sample Hiker',messages:4821,rank:3,total:112,percentile:97,
  channels:[['general',2210],['memes',1402],['hike-chat',611]],peakHour:23,bestDay:['2026-08-14',187],streak:41,
- emoji:'🐱',words:['summit','mochi','bini'],replies:903,reactions:2140,attachments:312};
+ emoji:'🐱',avatar:'',words:['summit','mochi','bini'],replies:903,reactions:2140,attachments:312};
 
+const av=d=>d.avatar?`<img class="av" src="${esc(d.avatar)}" alt="" onerror="this.remove()">`:'';
+const SONG_FOR=[0,1,1,2,1,2,0];
 function slides(d){
  const day=new Date(d.bestDay[0]+'T00:00:00Z').toLocaleDateString('en',{month:'long',day:'numeric',timeZone:'UTC'});
  return [
- {bg:'#160F2A',fg:'#fff',html:`<h1>${esc(d.name)}, here’s your ${esc(d.server)} ${d.year}.</h1><p>Tap to move through. Tap the left edge to go back.</p>`},
+ {bg:'#160F2A',fg:'#fff',html:`<img class="logo" src="logo.png" alt="">${av(d)}<h1>${esc(d.name)}, here’s your ${esc(d.server)} ${d.year}.</h1><p>Tap to move through. Tap the left edge to go back.</p>`},
  {bg:'#FF5CA8',fg:'#160F2A',html:`<p>This year you sent</p><div class="big" data-count="${d.messages}">0</div><h1>messages.</h1><p>That’s more than ${d.percentile}% of the server.</p>`},
  {bg:'#B9A4FF',fg:'#160F2A',html:`<p>Your home was</p><h1>#${esc(d.channels[0][0])}</h1><ul>${d.channels.map(c=>`<li><span>#${esc(c[0])}</span><span>${c[1].toLocaleString()}</span></li>`).join('')}</ul>`},
  {bg:'#FFE066',fg:'#160F2A',html:`<p>You’re a</p><h1>${persona(d.peakHour)}.</h1><p>Most of your messages landed around ${hr(d.peakHour)}.</p>`},
  {bg:'#7CF2C4',fg:'#160F2A',html:`<div class="big">${d.streak}</div><h1>day streak.</h1><p>Your busiest day was ${day}, with ${d.bestDay[1]} messages.</p>`},
- {bg:'#160F2A',fg:'#fff',html:`${d.emoji?`<p>Your most-used emoji</p><div class="big" style="font-size:96px">${esc(d.emoji)}</div>`:''}${d.words.length?`<p>Words you couldn’t stop saying</p><h1>${d.words.map(esc).join(', ')}</h1>`:''}<p>${d.replies.toLocaleString()} replies, ${d.reactions.toLocaleString()} reactions, ${d.attachments.toLocaleString()} uploads.</p>`},
- {bg:'#FF5CA8',fg:'#160F2A',html:`<p>You finished</p><div class="big">#${d.rank}</div><h1>of ${d.total} chatters.</h1><button data-replay>Watch again</button>`}
+ {bg:'#160F2A',fg:'#fff',html:`${d.emoji?`<p>Your most-used emoji</p><div class="big" style="font-size:96px">${esc(d.emoji)}</div>`:''}${d.words.length?`<p>Words you couldn’t stop saying</p><h1>${d.words.map(esc).join(', ')}</h1>`:`<h1>Your year in numbers.</h1>`}<ul><li><span>Replies</span><span>${d.replies.toLocaleString()}</span></li><li><span>Reactions</span><span>${d.reactions.toLocaleString()}</span></li><li><span>Uploads</span><span>${d.attachments.toLocaleString()}</span></li></ul>`},
+ {bg:'#FF5CA8',fg:'#160F2A',html:`<img class="logo" src="logo.png" alt="">${av(d)}<p>You finished</p><div class="big">#${d.rank}</div><h1>of ${d.total} chatters.</h1><button data-replay>Watch again</button>`}
  ];
 }
 
+// Original instrumental loops, generated in the browser (no audio files, no copyright)
+const Music=(()=>{
+ let ctx,master,noise,song=null,cur=-1,muted=false;
+ const N=m=>440*2**((m-69)/12);
+ const SONGS=[
+  {bpm:78,wave:'sine',arp:true,beat:false,chords:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]},
+  {bpm:98,wave:'triangle',arp:true,beat:true,chords:[[60,64,67],[67,71,74],[69,72,76],[65,69,72]]},
+  {bpm:70,wave:'sine',arp:false,beat:false,chords:[[62,65,69],[58,62,65],[55,58,62],[57,61,64]]}
+ ];
+ function unlock(){
+  if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=muted?0:.5;master.connect(ctx.destination);
+   noise=ctx.createBuffer(1,ctx.sampleRate*.1,ctx.sampleRate);const c=noise.getChannelData(0);for(let k=0;k<c.length;k++)c[k]=Math.random()*2-1}
+  ctx.resume();
+ }
+ function tone(f,t,d,type,v,out,a){
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05);
+ }
+ function kick(t,out){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(out);o.start(t);o.stop(t+.2)}
+ function hat(t,out){const s=ctx.createBufferSource();s.buffer=noise;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const g=ctx.createGain();g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f);f.connect(g);g.connect(out);s.start(t)}
+ function step(s,k,t,out,e){
+  const ch=s.chords[Math.floor(k/8)%4],pos=k%8;
+  if(pos===0)ch.forEach(n=>tone(N(n-12),t,e*8,s.wave,.07,out,.35));
+  if(s.arp&&pos%2===0)tone(N(ch[[0,1,2,1][pos/2]]+12),t,e*3,'triangle',.05,out,.01);
+  if(s.beat){if(pos%4===0)kick(t,out);if(pos%2===1)hat(t,out)}
+ }
+ function play(i){
+  if(!ctx||i===cur)return;cur=i;
+  if(song){clearInterval(song.timer);song.out.gain.setTargetAtTime(0,ctx.currentTime,.4)}
+  const s=SONGS[i],out=ctx.createGain(),e=30/s.bpm;let k=0,next=ctx.currentTime+.1;
+  out.gain.value=0;out.gain.setTargetAtTime(1,ctx.currentTime,.4);out.connect(master);
+  s.out=out;s.timer=setInterval(()=>{while(next<ctx.currentTime+.3){step(s,k++,next,out,e);next+=e}},50);
+  song=s;
+ }
+ function toggle(){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:.5,ctx.currentTime,.1);return muted}
+ return{unlock,play,toggle,replay(i){cur=-1;play(i)}};
+})();
+
 function play(d){
  const S=slides(d);let i=0;
- stage.innerHTML='<div class="bars">'+S.map(()=>'<i><b></b></i>').join('')+'</div><div class="pane"></div>';
+ stage.innerHTML='<div class="bars">'+S.map(()=>'<i><b></b></i>').join('')+'</div><button class="mute" data-mute aria-label="Turn music on or off">Music on</button><div class="pane"></div>';
  const pane=stage.querySelector('.pane'),bars=[...stage.querySelectorAll('.bars b')];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function show(n){
   i=Math.max(0,Math.min(S.length-1,n));const s=S[i];
   stage.style.setProperty('--bg',s.bg);stage.style.setProperty('--fg',s.fg);
-  pane.innerHTML=s.html;
+  pane.innerHTML=s.html;Music.play(SONG_FOR[i]);
   bars.forEach((b,k)=>b.style.transform=`scaleX(${k<=i?1:0})`);
   const el=pane.querySelector('[data-count]');
   if(el){const t=+el.dataset.count;
@@ -67,6 +111,9 @@ function play(d){
   }
  }
  stage.onclick=e=>{
+  Music.unlock();
+  const mb=e.target.closest('[data-mute]');
+  if(mb){mb.textContent=Music.toggle()?'Music off':'Music on';return}
   if(e.target.closest('[data-replay]'))return show(0);
   const r=stage.getBoundingClientRect();
   show(i+(e.clientX-r.left<r.width*.3?-1:1));
@@ -87,9 +134,9 @@ function gate(){
  <input name="u" placeholder="username" autocomplete="off" required><div class="err" role="alert"></div>
  <button>Open my wrapped</button><p><a href="#demo">See a demo</a></p></form>`;
  const f=stage.querySelector('form'),err=f.querySelector('.err');
- f.onsubmit=async e=>{e.preventDefault();err.textContent='';
+ f.onsubmit=async e=>{e.preventDefault();Music.unlock();err.textContent='';
   try{play(await lookup(f.u.value))}catch{err.textContent='No wrapped found for that username. Check the spelling and try again.'}};
- f.querySelector('a').onclick=()=>setTimeout(()=>play(DEMO));
+ f.querySelector('a').onclick=()=>{Music.unlock();setTimeout(()=>play(DEMO))};
 }
 if(location.hash==='#demo')play(DEMO);else gate();
 </script></body></html>
