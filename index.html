@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#160F2A">
+<title>Server Wrapped 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{display:grid;place-items:center;background:#0b0716;font:400 18px/1.4 'Instrument Sans',system-ui,sans-serif}
+#stage{--bg:#160F2A;--fg:#fff;position:relative;width:min(100vw,440px);height:100dvh;max-height:880px;background:var(--bg);color:var(--fg);overflow:hidden;transition:background .4s,color .4s;user-select:none}
+.bars{position:absolute;inset:14px 14px auto;display:flex;gap:4px;z-index:2}
+.bars i{flex:1;height:3px;border-radius:2px;background:color-mix(in srgb,var(--fg) 25%,transparent);overflow:hidden}
+.bars b{display:block;height:100%;background:var(--fg);transform-origin:left;transform:scaleX(0);transition:transform .3s}
+.pane{position:absolute;inset:0;padding:72px 28px 44px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+h1,.big{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:800;letter-spacing:-.035em;line-height:.92}
+h1{font-size:clamp(44px,14vw,66px)}
+.big{font-size:clamp(88px,30vw,140px)}
+p{max-width:30ch}
+ul{margin-top:8px}
+li{list-style:none;display:flex;justify-content:space-between;border-top:2px solid color-mix(in srgb,var(--fg) 30%,transparent);padding:10px 0;font-weight:600}
+button,input{font:inherit;border-radius:999px;border:0;padding:14px 20px;width:100%}
+input{background:#fff;color:#160F2A}
+button{background:#FF5CA8;color:#160F2A;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #FFE066;outline-offset:2px}
+a{color:#B9A4FF}
+.err{color:#FFE066;min-height:1.4em}
+</style></head><body>
+<main id="stage"></main>
+<script>
+const stage=document.getElementById('stage');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hr=h=>`${h%12||12}${h<12?'am':'pm'}`;
+const persona=h=>h<5?'Night owl':h<9?'Early bird':h<18?'Daytime regular':'Evening chatter';
+const DEMO={server:'Meow Hikers',year:2026,name:'Sample Hiker',messages:4821,rank:3,total:112,percentile:97,
+ channels:[['general',2210],['memes',1402],['hike-chat',611]],peakHour:23,bestDay:['2026-08-14',187],streak:41,
+ emoji:'🐱',words:['summit','mochi','bini'],replies:903,reactions:2140,attachments:312};
+
+function slides(d){
+ const day=new Date(d.bestDay[0]+'T00:00:00Z').toLocaleDateString('en',{month:'long',day:'numeric',timeZone:'UTC'});
+ return [
+ {bg:'#160F2A',fg:'#fff',html:`<h1>${esc(d.name)}, here’s your ${esc(d.server)} ${d.year}.</h1><p>Tap to move through. Tap the left edge to go back.</p>`},
+ {bg:'#FF5CA8',fg:'#160F2A',html:`<p>This year you sent</p><div class="big" data-count="${d.messages}">0</div><h1>messages.</h1><p>That’s more than ${d.percentile}% of the server.</p>`},
+ {bg:'#B9A4FF',fg:'#160F2A',html:`<p>Your home was</p><h1>#${esc(d.channels[0][0])}</h1><ul>${d.channels.map(c=>`<li><span>#${esc(c[0])}</span><span>${c[1].toLocaleString()}</span></li>`).join('')}</ul>`},
+ {bg:'#FFE066',fg:'#160F2A',html:`<p>You’re a</p><h1>${persona(d.peakHour)}.</h1><p>Most of your messages landed around ${hr(d.peakHour)}.</p>`},
+ {bg:'#7CF2C4',fg:'#160F2A',html:`<div class="big">${d.streak}</div><h1>day streak.</h1><p>Your busiest day was ${day}, with ${d.bestDay[1]} messages.</p>`},
+ {bg:'#160F2A',fg:'#fff',html:`${d.emoji?`<p>Your most-used emoji</p><div class="big" style="font-size:96px">${esc(d.emoji)}</div>`:''}${d.words.length?`<p>Words you couldn’t stop saying</p><h1>${d.words.map(esc).join(', ')}</h1>`:''}<p>${d.replies.toLocaleString()} replies, ${d.reactions.toLocaleString()} reactions, ${d.attachments.toLocaleString()} uploads.</p>`},
+ {bg:'#FF5CA8',fg:'#160F2A',html:`<p>You finished</p><div class="big">#${d.rank}</div><h1>of ${d.total} chatters.</h1><button data-replay>Watch again</button>`}
+ ];
+}
+
+function play(d){
+ const S=slides(d);let i=0;
+ stage.innerHTML='<div class="bars">'+S.map(()=>'<i><b></b></i>').join('')+'</div><div class="pane"></div>';
+ const pane=stage.querySelector('.pane'),bars=[...stage.querySelectorAll('.bars b')];
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function show(n){
+  i=Math.max(0,Math.min(S.length-1,n));const s=S[i];
+  stage.style.setProperty('--bg',s.bg);stage.style.setProperty('--fg',s.fg);
+  pane.innerHTML=s.html;
+  bars.forEach((b,k)=>b.style.transform=`scaleX(${k<=i?1:0})`);
+  const el=pane.querySelector('[data-count]');
+  if(el){const t=+el.dataset.count;
+   if(reduce){el.textContent=t.toLocaleString();return}
+   const t0=performance.now();
+   (function f(now){const p=Math.min(1,(now-t0)/1400);el.textContent=Math.round(t*(1-(1-p)**3)).toLocaleString();if(p<1)requestAnimationFrame(f)})(t0);
+  }
+ }
+ stage.onclick=e=>{
+  if(e.target.closest('[data-replay]'))return show(0);
+  const r=stage.getBoundingClientRect();
+  show(i+(e.clientX-r.left<r.width*.3?-1:1));
+ };
+ document.onkeydown=e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)};
+ show(0);
+}
+
+async function lookup(name){
+ const idx=await (await fetch('out/index.json')).json();
+ const id=idx[name.trim().replace(/^@/,'').toLowerCase()];
+ if(!id)throw new Error('missing');
+ return (await fetch(`out/${id}.json`)).json();
+}
+
+function gate(){
+ stage.innerHTML=`<form class="pane"><h1>Your server wrapped.</h1><p>Enter your Discord username to see your year.</p>
+ <input name="u" placeholder="username" autocomplete="off" required><div class="err" role="alert"></div>
+ <button>Open my wrapped</button><p><a href="#demo">See a demo</a></p></form>`;
+ const f=stage.querySelector('form'),err=f.querySelector('.err');
+ f.onsubmit=async e=>{e.preventDefault();err.textContent='';
+  try{play(await lookup(f.u.value))}catch{err.textContent='No wrapped found for that username. Check the spelling and try again.'}};
+ f.querySelector('a').onclick=()=>setTimeout(()=>play(DEMO));
+}
+if(location.hash==='#demo')play(DEMO);else gate();
+</script></body></html>
