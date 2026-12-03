@@ -73,13 +73,14 @@ const ORBS=[
 ];
 const SONG_FOR=[0,1,1,2,1,2,1,0];
 // html = on-screen slide, cv = same content for the exported video
+// lift = extra px to raise the text block (screen + video)
 function slides(d){
  const day=new Date(d.bestDay[0]+'T00:00:00Z').toLocaleDateString('en',{month:'long',day:'numeric',timeZone:'UTC'});
  const sum=[['Messages',d.messages.toLocaleString()],['Rank',`#${d.rank} of ${d.total}`],['Home channel','#'+d.channels[0][0]],['Peak time',hr(d.peakHour)],['Longest streak',`${d.streak} days`],['Replies',d.replies.toLocaleString()],['Reactions',d.reactions.toLocaleString()],['Uploads',d.attachments.toLocaleString()]];
  const rows=[['Replies',d.replies],['Reactions',d.reactions],['Uploads',d.attachments]].map(r=>[r[0],r[1].toLocaleString()]);
  return [
- {bg:'#160F2A',fg:'#fff',html:`<img class="logo" src="logo.png" alt="">${av(d)}<h1>${esc(d.name)}, here’s your ${esc(d.server)} ${d.year}.</h1><p>Tap to move through. Tap the left edge to go back.</p>`,
-  cv:[['logo'],['av'],['h',`${d.name}, here’s your ${d.server} ${d.year}.`]]},
+ {bg:'#160F2A',fg:'#fff',lift:60,html:`<img class="logo" src="logo.png" alt="">${av(d)}<h1>${esc(d.name)}, here’s your ${esc(d.server)} Discord Wrapped ${d.year}.</h1><p>Tap to move through. Tap the left edge to go back.</p>`,
+  cv:[['logo'],['av'],['h',`${d.name}, here’s your ${d.server} Discord Wrapped ${d.year}.`]]},
  {bg:'#FF5CA8',fg:'#160F2A',html:`<p>This year you sent</p><div class="big" data-count="${d.messages}">0</div><h1>messages.</h1><p>That’s more than ${d.percentile}% of the server.</p>`,
   cv:[['p','This year you sent'],['big',d.messages,0,1],['h','messages.'],['p',`That’s more than ${d.percentile}% of the server.`]]},
  {bg:'#B9A4FF',fg:'#160F2A',html:`<p>Your home was</p><h1>#${esc(d.channels[0][0])}</h1><ul>${d.channels.map(c=>`<li><span>#${esc(c[0])}</span><span>${c[1].toLocaleString()}</span></li>`).join('')}</ul>`,
@@ -120,7 +121,7 @@ function paintFrame(c,S,A,i,t,dur){
   if(k==='big')return{k,v,z,size,L:[''],lh:size*.92,h:size*.92};
   const lh=k==='p'?25.2:size*.92,L=wrap(c,v,k==='p'?295:384);return{k,v,size,L,lh,h:L.length*lh};
  });
- let y=LH-44;
+ let y=LH-44-(s.lift||0);
  for(let n=items.length-1;n>=0;n--){
   const m=items[n];y-=m.h;
   if(m.k==='ul'){
@@ -222,6 +223,7 @@ function play(d){
   i=Math.max(0,Math.min(S.length-1,n));const s=S[i];
   stage.style.setProperty('--bg',s.bg);stage.style.setProperty('--fg',s.fg);
   pane.innerHTML=s.html;paint();Music.play(SONG_FOR[i]);
+  pane.style.paddingBottom=(44+(s.lift||0))+'px';
   orbs.innerHTML=ORBS[i].map(o=>`<i class="orb${o[8]?' ring':''}" style="--s:${o[0]};--x:${o[1]};--y:${o[2]};--c:${o[3]};--o:${o[4]};--dx:${o[5]}px;--dy:${o[6]}px;--sc:1.12;--t:${o[7]}s"></i>`).join('');
   bars.forEach((b,k)=>b.style.transform=`scaleX(${k<=i?1:0})`);
   const el=pane.querySelector('[data-count]');
