@@ -68,12 +68,14 @@ const ORBS=[
  [[100,50,-5,'#FF5CA8',.35,60,30,13],[38,92,48,'#7CF2C4',.6,-40,40,10],[22,8,42,'#B9A4FF',.7,30,-30,7]],
  [[110,0,15,'#B9A4FF',.45,40,50,14],[70,92,62,'#160F2A',.2,-30,-40,11,1],[30,62,8,'#FFE066',.7,-20,30,8]],
  [[75,15,20,'#7CF2C4',.28,40,40,12],[100,98,72,'#B9A4FF',.3,-50,-30,15,1],[26,58,46,'#FF5CA8',.4,30,-40,9]],
+ [[70,90,12,'#FF5CA8',.4,-30,30,12],[40,8,70,'#B9A4FF',.5,30,-30,10,1],[24,80,86,'#7CF2C4',.5,-20,-30,9]],
  [[65,20,10,'#B9A4FF',.5,30,40,11],[95,92,36,'#7CF2C4',.4,-40,30,14],[36,28,72,'#FFE066',.6,40,-30,9]]
 ];
-const SONG_FOR=[0,1,1,2,1,2,0];
+const SONG_FOR=[0,1,1,2,1,2,1,0];
 // html = on-screen slide, cv = same content for the exported video
 function slides(d){
  const day=new Date(d.bestDay[0]+'T00:00:00Z').toLocaleDateString('en',{month:'long',day:'numeric',timeZone:'UTC'});
+ const sum=[['Messages',d.messages.toLocaleString()],['Rank',`#${d.rank} of ${d.total}`],['Home channel','#'+d.channels[0][0]],['Peak time',hr(d.peakHour)],['Longest streak',`${d.streak} days`],['Replies',d.replies.toLocaleString()],['Reactions',d.reactions.toLocaleString()],['Uploads',d.attachments.toLocaleString()]];
  const rows=[['Replies',d.replies],['Reactions',d.reactions],['Uploads',d.attachments]].map(r=>[r[0],r[1].toLocaleString()]);
  return [
  {bg:'#160F2A',fg:'#fff',html:`<img class="logo" src="logo.png" alt="">${av(d)}<h1>${esc(d.name)}, here’s your ${esc(d.server)} ${d.year}.</h1><p>Tap to move through. Tap the left edge to go back.</p>`,
@@ -88,6 +90,8 @@ function slides(d){
   cv:[['big',d.streak],['h','day streak.'],['p',`Your busiest day was ${day}, with ${d.bestDay[1]} messages.`]]},
  {bg:'#160F2A',fg:'#fff',html:`${d.emoji?`<p>Your most-used emoji</p><div class="big" style="font-size:96px">${esc(d.emoji)}</div>`:''}${d.words.length?`<p>Words you couldn’t stop saying</p><h1>${d.words.map(esc).join(', ')}</h1>`:`<h1>Your year in numbers.</h1>`}<ul><li><span>Replies</span><span>${d.replies.toLocaleString()}</span></li><li><span>Reactions</span><span>${d.reactions.toLocaleString()}</span></li><li><span>Uploads</span><span>${d.attachments.toLocaleString()}</span></li></ul>`,
   cv:[...(d.emoji?[['p','Your most-used emoji'],['big',d.emoji,96]]:[]),...(d.words.length?[['p','Words you couldn’t stop saying'],['h',d.words.join(', ')]]:[['h','Your year in numbers.']]),['ul',rows]]},
+ {bg:'#FFE066',fg:'#160F2A',html:`<h1>Your year in one place.</h1><ul>${sum.map(r=>`<li><span>${esc(r[0])}</span><span>${esc(r[1])}</span></li>`).join('')}</ul>`,
+  cv:[['h','Your year in one place.'],['ul',sum]]},
  {bg:'#FF5CA8',fg:'#160F2A',html:`<img class="logo" src="logo.png" alt="">${av(d)}<p>You finished</p><div class="big">#${d.rank}</div><h1>of ${d.total} chatters.</h1><div class="acts"></div>`,
   cv:[['logo'],['av'],['p','You finished'],['big','#'+d.rank],['h',`of ${d.total} chatters.`]]}
  ];
@@ -249,7 +253,7 @@ function play(d){
   if(busy)return;
   const act=e.target.closest('[data-act]')?.dataset.act;
   if(act==='make'){
-   busy=true;pct=0;note='Keep this tab open while it records (about 25 seconds).';paint();
+   busy=true;pct=0;note='Keep this tab open while it records (about 30 seconds).';paint();
    try{vid=await makeVideo(d,S,p=>{pct=p;paint()});note='Video ready.'}
    catch{note='This browser can’t record video. Try the latest Chrome or Safari.'}
    busy=false;paint();return;
