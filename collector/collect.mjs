@@ -79,9 +79,15 @@ function finish() {
   console.log(`Wrote ${all.length} members to web/out/`);
 }
 
-const channels = (await api(`/guilds/${GUILD}/channels`)).filter(c => c.type === 0 || c.type === 5);
-for (const ch of channels) {
-  let before = String(BigInt(end - EPOCH) << 22n), done = false;
+const snowTs = id => Number(BigInt(id) >> 22n) + EPOCH;
+const textChannels = (await api(`/guilds/${GUILD}/channels`)).filter(c => c.type === 0 || c.type === 5);
+// Skip channels whose newest message is older than the year (or that are empty)
+const channels = textChannels.filter(c => c.last_message_id && snowTs(c.last_message_id) >= start);
+console.log(`${channels.length} of ${textChannels.length} channels have ${YEAR} activity`);
+
+let finished = 0, grand = 0;
+async function scan(ch) {
+  let before = String(BigInt(end - EPOCH) << 22n), done = false, n = 0, logged = 0;
   try {
     while (!done) {
       const batch = await api(`/channels/${ch.id}/messages?limit=100&before=${before}`);
@@ -89,10 +95,17 @@ for (const ch of channels) {
       for (const m of batch) {
         before = m.id;
         if (Date.parse(m.timestamp) < start) { done = true; break; }
-        if (!m.author.bot) tally(m, ch.name);
+        if (!m.author.bot) { tally(m, ch.name); n++; grand++; }
       }
+      if (Math.floor(n / 1000) > logged) { logged = Math.floor(n / 1000); console.log(`  #${ch.name}: ${n} messages so far`); }
     }
-    console.log('done', ch.name);
-  } catch (e) { console.warn('skipped', ch.name, e.message); }
+    console.log(`[${++finished}/${channels.length}] #${ch.name}: ${n} messages (total ${grand})`);
+  } catch (e) {
+    console.warn(`[${++finished}/${channels.length}] skipped #${ch.name}: ${e.message}`);
+  }
 }
+
+// Scan 4 channels at a time
+const queue = [...channels];
+await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await scan(queue.shift()); }));
 finish();
