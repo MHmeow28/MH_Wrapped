@@ -83,8 +83,7 @@ const persona=h=>h<5?'Night owl':h<9?'Early bird':h<18?'Daytime regular':'Evenin
 const fmtDur=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h===0?`${r}m`:h>=100?`${h.toLocaleString()}h`:r?`${h}h ${r}m`:`${h}h`};
 const DEMO={server:'Meow Hikers',year:2026,name:'Sample Hiker',messages:4821,rank:3,total:112,percentile:97,
  channels:[['general',2210],['memes',1402],['hike-chat',611]],peakHour:23,bestDay:['2026-08-14',187],streak:41,
- emoji:'🐱',avatar:'',words:['summit','mochi','bini'],replies:903,reactions:2140,attachments:312,
- voiceMinutes:1830,voiceChannels:[['🎶 | Music VC',1100],['📺 | Watch VC',520],['🎮 | Game VC',210]],voiceRank:4,voiceTotal:58};
+ emoji:'🐱',avatar:'',words:['summit','mochi','bini'],replies:903,reactions:2140,attachments:312};
 
 const dispName=d=>d.display||d.name;
 const who=d=>`<img class="wm" src="logo.png" alt=""><div class="who">${d.avatar?`<img src="${esc(d.avatar)}" alt="" onerror="this.remove()">`:''}<span>${esc(dispName(d))}</span></div>`;
@@ -106,10 +105,7 @@ const ORBS=[
 // o = orb set, song = music loop. html = on-screen, cv = same content for the exported video
 function slides(d){
  const day=new Date(d.bestDay[0]+'T00:00:00Z').toLocaleDateString('en',{month:'long',day:'numeric',timeZone:'UTC'});
- const vm=+d.voiceMinutes||0,vch=(d.voiceChannels||[]).slice(0,3);
- const vh=Math.floor(vm/60),vBig=vh>=1?vh:Math.round(vm),vUnit=`${vBig===1?(vh>=1?'hour':'minute'):(vh>=1?'hours':'minutes')} in voice.`;
- const vTxt=(vh>=24?`That’s ${(vm/1440).toFixed(1)} full days hanging out with the hikers.`:'Time well spent hanging out with the hikers.')+(d.voiceRank&&d.voiceTotal?` You’re #${d.voiceRank} of ${d.voiceTotal} in voice.`:'');
- const sum=[['Messages',d.messages.toLocaleString()],['Server rank',`#${d.rank} of ${d.total}`],['Voice time',vm?fmtDur(vm):'—'],['Top voice channel',vch[0]?vch[0][0]:'—'],['Home channel','#'+d.channels[0][0]],['Peak time',hr(d.peakHour)],['Longest streak',`${d.streak} days`],['Replies',d.replies.toLocaleString()],['Reactions',d.reactions.toLocaleString()],['Uploads',d.attachments.toLocaleString()]];
+ const sum=[['Messages',d.messages.toLocaleString()],['Server rank',`#${d.rank} of ${d.total}`],['Home channel','#'+d.channels[0][0]],['Peak time',hr(d.peakHour)],['Longest streak',`${d.streak} days`],['Replies',d.replies.toLocaleString()],['Reactions',d.reactions.toLocaleString()],['Uploads',d.attachments.toLocaleString()]];
  const rows=[['Replies',d.replies],['Reactions',d.reactions],['Uploads',d.attachments]].map(r=>[r[0],r[1].toLocaleString()]);
  const S=[
  {o:0,song:0,bg:'#160F2A',fg:'#fff',c:1,wm:.12,wms:550,html:`<img class="wm big1" src="logo.png" alt=""><div class="ctr">${avImg(d,'c')}<p>Your ${esc(d.server)} Discord Wrapped ${d.year}</p><h1 class="nm">Hey, ${esc(d.name)}.</h1><p>Tap or click to continue. Left edge goes back, or use ← →.</p></div>`,
@@ -123,13 +119,6 @@ function slides(d){
  {o:4,song:1,bg:'#7CF2C4',fg:'#160F2A',html:`<div class="big">${d.streak}</div><h1>day streak.</h1><p>Your busiest day was ${day}, with ${d.bestDay[1]} messages.</p>`,
   cv:[['big',d.streak],['h','day streak.'],['p',`Your busiest day was ${day}, with ${d.bestDay[1]} messages.`]]}
  ];
- const VCN=['🎶 | Music VC','📺 | Watch VC','🎮 | Game VC'];
- const noVoice='Next year, hop in a call and hang out with the hikers.';
- S.push(vm>0
-  ?{o:8,song:2,bg:'#B9A4FF',fg:'#160F2A',html:`${heroR(d)}<p>You also spent</p><div class="big" data-count="${vBig}">0</div><h1>${vUnit}</h1><p>${esc(vTxt)}</p>${vch.length?`<ul>${vch.map(c=>`<li><span>${esc(c[0])}</span><span>${fmtDur(c[1])}</span></li>`).join('')}</ul>`:''}`,
-    cv:[['avs'],['p','You also spent'],['big',vBig,0],['h',vUnit],['p',vTxt],...(vch.length?[['ul',vch.map(c=>[c[0],fmtDur(c[1])])]]:[])]}
-  :{o:8,song:2,bg:'#B9A4FF',fg:'#160F2A',html:`${heroR(d)}<p>Voice channels</p><h1>No voice time yet.</h1><p>${noVoice}</p><ul>${VCN.map(n=>`<li><span>${n}</span><span>—</span></li>`).join('')}</ul>`,
-    cv:[['avs'],['p','Voice channels'],['h','No voice time yet.'],['p',noVoice],['ul',VCN.map(n=>[n,'—'])]]});
  S.push(
  {o:5,song:2,bg:'#160F2A',fg:'#fff',html:`${heroR(d)}${d.emoji?`<p>Your most-used emoji</p><div class="big emo">${esc(d.emoji)}</div>`:''}${d.words.length?`<p>Words you couldn’t stop saying</p><h1>${d.words.map(esc).join(', ')}</h1>`:`<h1>Your year in numbers.</h1>`}<ul>${rows.map(r=>`<li><span>${r[0]}</span><span>${r[1]}</span></li>`).join('')}</ul>`,
   cv:[['avs'],...(d.emoji?[['p','Your most-used emoji'],['big',d.emoji,96]]:[]),...(d.words.length?[['p','Words you couldn’t stop saying'],['h',d.words.join(', ')]]:[['h','Your year in numbers.']]),['ul',rows]]},
