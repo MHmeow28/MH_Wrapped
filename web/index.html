@@ -12,7 +12,7 @@ body{display:grid;place-items:center;background:#0b0716;font:400 18px/1.4 'Instr
 .bars{position:absolute;inset:14px 14px auto;display:flex;gap:4px;z-index:2}
 .bars i{flex:1;height:3px;border-radius:2px;background:color-mix(in srgb,var(--fg) 25%,transparent);overflow:hidden}
 .bars b{display:block;height:100%;background:var(--fg);transform-origin:left;transform:scaleX(0);transition:transform .3s}
-.pane{position:absolute;inset:0;padding:72px 28px 44px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+.pane{z-index:1;position:absolute;inset:0;padding:72px 28px 44px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
 h1,.big{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:800;letter-spacing:-.035em;line-height:.92}
 h1{font-size:clamp(44px,14vw,66px)}
 .big{font-size:clamp(88px,30vw,140px)}
@@ -24,6 +24,12 @@ input{background:#fff;color:#160F2A}
 button{background:#FF5CA8;color:#160F2A;font-weight:600;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid #FFE066;outline-offset:2px}
 a{color:#B9A4FF}
+.orbs{position:absolute;inset:0;pointer-events:none;z-index:0}
+.orb{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(var(--s)*1%);aspect-ratio:1;border-radius:50%;background:var(--c);opacity:0;transform:translate(-50%,-50%);animation:orbIn .8s ease forwards,drift var(--t) ease-in-out infinite}
+.orb.ring{background:none;border:3px solid var(--c)}
+@keyframes orbIn{to{opacity:var(--o)}}
+@keyframes drift{50%{transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(var(--sc))}}
+@media (prefers-reduced-motion:reduce){.orb{animation:orbIn .01s forwards}}
 .logo{width:84px;height:84px;margin-bottom:auto}
 .av{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid var(--fg)}
 .mute{position:absolute;top:28px;right:14px;z-index:3;width:auto;padding:6px 12px;font-size:14px;background:color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg)}
@@ -40,6 +46,16 @@ const DEMO={server:'Meow Hikers',year:2026,name:'Sample Hiker',messages:4821,ran
  emoji:'🐱',avatar:'',words:['summit','mochi','bini'],replies:903,reactions:2140,attachments:312};
 
 const av=d=>d.avatar?`<img class="av" src="${esc(d.avatar)}" alt="" onerror="this.remove()">`:'';
+// [size %, x %, y %, color, opacity, drift x px, drift y px, seconds, ring?]
+const ORBS=[
+ [[90,85,18,'#FF5CA8',.35,-40,30,14],[55,12,62,'#B9A4FF',.35,30,-40,11],[28,70,80,'#7CF2C4',.3,-20,-30,9]],
+ [[120,105,30,'#FFE066',.55,-50,40,13],[45,5,15,'#B9A4FF',.7,40,30,10,1],[20,80,72,'#160F2A',.15,-25,-35,8]],
+ [[80,-5,28,'#FF5CA8',.4,50,-30,12],[34,90,58,'#FFE066',.6,-30,-40,9],[60,72,10,'#160F2A',.25,-30,30,15,1]],
+ [[100,50,-5,'#FF5CA8',.35,60,30,13],[38,92,48,'#7CF2C4',.6,-40,40,10],[22,8,42,'#B9A4FF',.7,30,-30,7]],
+ [[110,0,15,'#B9A4FF',.45,40,50,14],[70,92,62,'#160F2A',.2,-30,-40,11,1],[30,62,8,'#FFE066',.7,-20,30,8]],
+ [[75,15,20,'#7CF2C4',.28,40,40,12],[100,98,72,'#B9A4FF',.3,-50,-30,15,1],[26,58,46,'#FF5CA8',.4,30,-40,9]],
+ [[65,20,10,'#B9A4FF',.5,30,40,11],[95,92,36,'#7CF2C4',.4,-40,30,14],[36,28,72,'#FFE066',.6,40,-30,9]]
+];
 const SONG_FOR=[0,1,1,2,1,2,0];
 function slides(d){
  const day=new Date(d.bestDay[0]+'T00:00:00Z').toLocaleDateString('en',{month:'long',day:'numeric',timeZone:'UTC'});
@@ -95,13 +111,14 @@ const Music=(()=>{
 
 function play(d){
  const S=slides(d);let i=0;
- stage.innerHTML='<div class="bars">'+S.map(()=>'<i><b></b></i>').join('')+'</div><button class="mute" data-mute aria-label="Turn music on or off">Music on</button><div class="pane"></div>';
- const pane=stage.querySelector('.pane'),bars=[...stage.querySelectorAll('.bars b')];
+ stage.innerHTML='<div class="bars">'+S.map(()=>'<i><b></b></i>').join('')+'</div><button class="mute" data-mute aria-label="Turn music on or off">Music on</button><div class="orbs"></div><div class="pane"></div>';
+ const pane=stage.querySelector('.pane'),orbs=stage.querySelector('.orbs'),bars=[...stage.querySelectorAll('.bars b')];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function show(n){
   i=Math.max(0,Math.min(S.length-1,n));const s=S[i];
   stage.style.setProperty('--bg',s.bg);stage.style.setProperty('--fg',s.fg);
   pane.innerHTML=s.html;Music.play(SONG_FOR[i]);
+  orbs.innerHTML=ORBS[i].map(o=>`<i class="orb${o[8]?' ring':''}" style="--s:${o[0]};--x:${o[1]};--y:${o[2]};--c:${o[3]};--o:${o[4]};--dx:${o[5]}px;--dy:${o[6]}px;--sc:1.12;--t:${o[7]}s"></i>`).join('');
   bars.forEach((b,k)=>b.style.transform=`scaleX(${k<=i?1:0})`);
   const el=pane.querySelector('[data-count]');
   if(el){const t=+el.dataset.count;
