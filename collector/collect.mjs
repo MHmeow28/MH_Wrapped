@@ -17,6 +17,7 @@ const STOP = new Set('this that with have from they what your just like about wo
 const U = new Map();
 const bump = (o, k, n = 1) => (o[k] = (o[k] || 0) + n);
 const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+let textSeen = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function api(path) {
@@ -31,13 +32,14 @@ async function api(path) {
 function tally(m, chName) {
   const a = m.author;
   const u = U.get(a.id) ?? {
-    id: a.id, username: a.username, name: a.global_name ?? a.username,
+    id: a.id, username: a.username, avatar: a.avatar, name: a.global_name ?? a.username,
     messages: 0, replies: 0, attachments: 0, reactions: 0,
     ch: {}, hours: Array(24).fill(0), days: {}, emo: {}, words: {},
   };
   U.set(a.id, u);
   const d = new Date(Date.parse(m.timestamp) + shift);
   u.messages++;
+  if (m.content) textSeen++;
   u.hours[d.getUTCHours()]++;
   bump(u.days, d.toISOString().slice(0, 10));
   bump(u.ch, chName);
@@ -70,6 +72,9 @@ function finish() {
       bestDay: top(u.days, 1)[0], streak,
       emoji: top(u.emo, 1)[0]?.[0] ?? null,
       words: top(u.words, 3).map(w => w[0]),
+      avatar: u.avatar
+        ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${u.avatar.startsWith('a_') ? 'gif' : 'png'}?size=256`
+        : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(u.id) >> 22n) % 6}.png`,
       replies: u.replies, reactions: u.reactions, attachments: u.attachments,
     };
     fs.writeFileSync(new URL(`${u.id}.json`, dir), JSON.stringify(out));
@@ -109,3 +114,4 @@ async function scan(ch) {
 const queue = [...channels];
 await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await scan(queue.shift()); }));
 finish();
+if (grand > 0 && textSeen === 0) console.warn('WARNING: no message text was received. Turn on Message Content Intent in the Discord Developer Portal (Bot tab) and run again.');
